@@ -50,10 +50,10 @@ pub fn part_one(input: &str) -> Option<u64> {
     let mut seen = HashSet::from([0u64]);
 
     for _ in 0..3 {
-        let mut next: Vec<u64> = Vec::new::<>();
+        let mut next: Vec<u64> = Vec::new();
         for val in level {
             for btn in &parsed {
-                let val = press(val, &btn);
+                let val = press(val, btn);
                 seen.insert(val);
                 next.push(val);
             }
@@ -66,7 +66,29 @@ pub fn part_one(input: &str) -> Option<u64> {
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    let parsed = parse(input);
+    let mut level = vec![0u64];
+    let mut seen = HashSet::from([0u64]);
+
+    while !level.is_empty() {
+        let mut next: Vec<u64> = Vec::new();
+
+        for val in level {
+            for btn in &parsed {
+                let val = press(val, btn);
+                if val > 9999 {
+                    continue;
+                }
+                if seen.insert(val) {
+                    next.push(val);
+                }
+            }
+        }
+
+        level = next;
+    }
+
+    Some(seen.iter().sum())
 }
 
 #[cfg(test)]
@@ -82,6 +104,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(35332647));
     }
 }

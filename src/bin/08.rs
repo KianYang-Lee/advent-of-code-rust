@@ -42,11 +42,32 @@ fn build(input: &str, start: usize, len: usize) -> String {
 pub fn part_one(input: &str) -> Option<String> {
     let (seed, start, len) = parse(input);
     let passwd = build(&seed, start, len);
-    Some(passwd[start -1..start -1 + len].to_string())
+    Some(passwd[start - 1..start - 1 + len].to_string())
 }
 
-pub fn part_two(input: &str) -> Option<u64> {
-    None
+fn letter(seed: &[char], mut p: usize) -> char {
+    let l0 = seed.len();
+    while p >= l0 {
+        // 1. find the step k that wrote p
+        let mut k = 1;
+        while l0 + k * (k + 1) / 2 <= p {
+            k += 1;
+        }
+        // 2. where that step's chunk starts, and how far p is into it
+        let start = l0 + (k - 1) * k / 2;
+        let o = p - start;
+        // 3. jump to the position it was copied from (reversed)
+        p = (2 * k - 2) - o;
+    }
+    seed[p]
+}
+
+pub fn part_two(input: &str) -> Option<String> {
+    let (seed,start,len ) = parse(input);
+    let seed: Vec<char> = seed.chars().collect();
+    let s = start + 100000000000000 - 1; 
+    let password: String = (s..s + len).map(|p| letter(&seed, p)).collect();
+    Some(password)
 }
 
 #[cfg(test)]
@@ -62,6 +83,6 @@ mod tests {
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some("edebcaac".to_string()));
     }
 }

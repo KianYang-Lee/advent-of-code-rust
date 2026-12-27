@@ -104,6 +104,10 @@ pub fn part_one(input: &str) -> Option<u64> {
         }
     }
 
+    Some(sum(map))
+}
+
+fn sum(map: HashMap<(i64, i64), Vec<char>>) -> u64 {
     let mut sum = 0;
     for ((r, c), v) in map {
         if v.len() == 1 {
@@ -112,11 +116,91 @@ pub fn part_one(input: &str) -> Option<u64> {
         }
     }
 
-    Some(sum)
+    sum
+}
+
+/// follow parents from x to the root. Two tiles are in the same piece if they have the same root.
+fn find(parent: &mut HashMap<(i64, i64), (i64, i64)>, x: (i64, i64)) -> (i64, i64) {
+    let p = *parent.get(&x).unwrap_or(&x);
+    if p == x {
+        // root is found
+        return x;
+    }
+
+    let root = find(parent, p);
+    // OPTIONAL shortcut: point straight at the root
+    // parent.insert(x, root);
+    root
+}
+
+fn closes_loop(r: i64, c: i64, ch: char, parent: &mut HashMap<(i64, i64), (i64, i64)>) -> bool {
+    let d: Vec<usize> = (0..4).filter(|&d| dirs(ch)[d]).collect();
+    // Because each shape at most will have only two directions!!!
+    let n1 = (r + STEP[d[0]].0, c + STEP[d[0]].1);
+    let n2 = (r + STEP[d[1]].0, c + STEP[d[1]].1);
+    find(parent, n1) == find(parent, n2)
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    None
+    // Step 1
+    let mut map = parse(input);
+    loop {
+        loop {
+            let mut changed = false;
+            let keys: Vec<(i64, i64)> = map.keys().copied().collect();
+            for (r, c) in keys {
+                let keep: Vec<char> = map[&(r, c)]
+                    .iter()
+                    .copied()
+                    .filter(|&x| fits(&map, r, c, x))
+                    .collect();
+                if keep.len() < map[&(r, c)].len() {
+                    map.insert((r, c), keep);
+                    changed = true;
+                }
+            }
+
+            if !changed {
+                break;
+            }
+        }
+        // Step 2
+        let mut parent: HashMap<(i64, i64), (i64, i64)> = HashMap::new();
+        for (&(r, c), shapes) in &map {
+            for d in 0..4 {
+                if shapes.iter().all(|&s| dirs(s)[d]) {
+                    let a = find(&mut parent, (r, c));
+                    let b = find(&mut parent, (r + STEP[d].0, c + STEP[d].1));
+                    parent.insert(a, b);
+                }
+            }
+        }
+
+        // step 3
+        let mut changed = false;
+        let keys: Vec<(i64, i64)> = map.keys().copied().collect();
+        for (r, c) in keys {
+            let chars = &map[&(r, c)];
+            if chars.len() == 1 {
+                continue;
+            }
+            let keep: Vec<char> = map[&(r, c)]
+                .iter()
+                .copied()
+                .filter(|&ch| !closes_loop(r, c, ch, &mut parent))
+                .collect();
+            if keep.len() < chars.len() {
+                map.insert((r, c), keep);
+                changed = true;
+            }
+        }
+
+        if !changed {
+            break;
+        }
+    }
+
+    Some(sum(map))
 }
 
 #[cfg(test)]
@@ -138,7 +222,9 @@ mod tests {
 
     #[test]
     fn test_part_two() {
-        let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        let result = part_two(&advent_of_code::template::read_file_part(
+            "examples", DAY, 3,
+        ));
+        assert_eq!(result, Some(662985));
     }
 }
